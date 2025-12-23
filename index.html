@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 宇宙订单 · 预购清单</title>
+    <!-- 引入复古像素/收据字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #e0e0e0;
+            --paper-color: #fcfcfc;
+            --ink-color: #2b2b2b;
+            --highlight: #ff4757;
+            --font-main: 'VT323', monospace, 'Courier New', Courier;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 0;
+            overflow-x: hidden;
+        }
+
+        /* === 页面容器 === */
+        #app {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+
+        /* === 第一阶段：选购界面 === */
+        .selection-screen {
+            background: #fff;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: opacity 0.5s;
+        }
+
+        h1 {
+            font-weight: 800;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.5rem;
+        }
+
+        p.subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--highlight);
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .tag-btn {
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+            user-select: none;
+        }
+
+        .tag-btn.active {
+            background: #fff0f1;
+            border-color: var(--highlight);
+            color: var(--highlight);
+            font-weight: bold;
+            transform: scale(1.05);
+        }
+
+        .print-btn {
+            background: #000;
+            color: #fff;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .print-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* === 第二阶段：小票展示界面 === */
+        .receipt-container {
+            display: none; /* 初始隐藏 */
+            perspective: 1000px;
+            padding-bottom: 50px;
+        }
+
+        .receipt {
+            background: var(--paper-color);
+            width: 100%;
+            padding: 30px 20px 60px 20px; /* 底部留白给锯齿 */
+            font-family: var(--font-main);
+            color: var(--ink-color);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            position: relative;
+            transform-origin: top center;
+            animation: printOut 1.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            font-size: 18px;
+            line-height: 1.4;
+            /* 纸张纹理 */
+            background-image: linear-gradient(#fcfcfc, #f5f5f5); 
+        }
+
+        /* 锯齿效果 */
+        .receipt::after {
+            content: "";
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            background: linear-gradient(135deg, transparent 50%, var(--paper-color) 50%), 
+                        linear-gradient(45deg, var(--paper-color) 50%, transparent 50%);
+            background-size: 20px 20px;
+            background-repeat: repeat-x;
+            background-position: left bottom;
+        }
+
+        /* 小票内容样式 */
+        .r-header {
+            text-align: center;
+            border-bottom: 2px dashed #ccc;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .r-logo {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .r-meta {
+            font-size: 14px;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .r-body {
+            min-height: 200px;
+        }
+
+        .r-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            align-items: flex-end;
+        }
+        
+        .r-item {
+            flex: 1;
+            padding-right: 10px;
+        }
+
+        .r-price {
+            white-space: nowrap;
+        }
+
+        .r-divider {
+            border-top: 2px dashed #ccc;
+            margin: 15px 0;
+        }
+
+        .r-total {
+            display: flex;
+            justify-content: space-between;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .r-footer {
+            text-align: center;
+            font-size: 14px;
+            color: #555;
+            margin-top: 20px;
+        }
+
+        .barcode {
+            font-family: 'Libre Barcode 39', cursive; /* 如果有条码字体最好，这里用CSS模拟 */
+            height: 40px;
+            background: repeating-linear-gradient(
+                to right,
+                #000,
+                #000 2px,
+                #fff 2px,
+                #fff 4px
+            );
+            margin: 20px auto;
+            width: 80%;
+            opacity: 0.8;
+        }
+
+        /* 盖章动画 */
+        .stamp {
+            position: absolute;
+            top: 150px;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            border: 3px solid #d63031;
+            border-radius: 50%;
+            color: #d63031;
+            font-weight: bold;
+            font-size: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: rotate(-20deg) scale(2);
+            opacity: 0;
+            text-align: center;
+            line-height: 1.2;
+            font-family: sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            animation: stampIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 1.6s; /* 小票打完后盖章 */
+        }
+
+        .action-area {
+            margin-top: 30px;
+            text-align: center;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards;
+            animation-delay: 2s;
+        }
+
+        .save-btn {
+            background: #333;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            font-size: 14px;
+        }
+
+        @keyframes printOut {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes stampIn {
+            0% { transform: rotate(-20deg) scale(2); opacity: 0; }
+            100% { transform: rotate(-20deg) scale(1); opacity: 0.8; }
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* 加载动画 */
+        .loader {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            font-family: monospace;
+            color: #666;
+        }
+        
+    </style>
+</head>
+<body>
+
+<div id="app">
+    
+    <!-- 1. 选购界面 -->
+    <div class="selection-screen" id="selectionScreen">
+        <h1>🏧 宇宙好运贩卖机</h1>
+        <p class="subtitle">2026 限量版 · 请选择 3 项你的欲望</p>
+        
+        <div class="input-group">
+            <label>收货人昵称 (ID)</label>
+            <input type="text" id="userName" placeholder="例如：精神亿万富翁" maxlength="10">
+        </div>
+
+        <label style="margin-bottom:15px; display:block;">点击选购你的 2026 关键词</label>
+        <div class="tags-container" id="tagsContainer">
+            <!-- 标签由JS生成 -->
+        </div>
+
+        <div class="loader" id="loader">正在连接宇宙信号...<br>打印中... 📠</div>
+
+        <button class="print-btn" onclick="generateReceipt()">确认支付 (¥0.00)</button>
+    </div>
+
+    <!-- 2. 小票结果界面 -->
+    <div class="receipt-container" id="receiptContainer">
+        <div class="receipt" id="finalReceipt">
+            <div class="r-header">
+                <div class="r-logo">UNIVERSE STORE</div>
+                <div style="font-size:12px; letter-spacing: 5px;">2026 OFFICIAL RECEIPT</div>
+            </div>
+            
+            <div class="r-meta">
+                <span>DATE: 2026.01.01</span>
+                <span>TIME: 00:00:01</span>
+            </div>
+            <div class="r-meta">
+                <span id="r-user">CUST: GUEST</span>
+                <span>NO. #2026888</span>
+            </div>
+
+            <div class="r-divider"></div>
+
+            <div class="r-body" id="r-items">
+                <!-- 商品列表 -->
+            </div>
+
+            <div class="r-divider"></div>
+
+            <div class="r-total">
+                <span>TOTAL HAPPINESS</span>
+                <span>∞</span>
+            </div>
+            
+            <div class="r-row" style="margin-top:10px; font-size:14px; color:#555;">
+                <span>PAYMENT:</span>
+                <span>2025年的眼泪</span>
+            </div>
+            <div class="r-row" style="font-size:14px; color:#555;">
+                <span>CHANGE:</span>
+                <span>苦尽甘来</span>
+            </div>
+
+            <div class="barcode"></div>
+
+            <div class="r-footer">
+                <p>*** THANK YOU FOR VISITING ***</p>
+                <p>商品一经售出，概不退换<br>请在 2026 年尽情享用</p>
+                <p style="margin-top:10px; font-size:12px;">扫码领取你的专属好运</p>
+            </div>
+
+            <!-- 盖章 -->
+            <div class="stamp">
+                PAID IN<br>FULL
+            </div>
+        </div>
+
+        <div class="action-area">
+            <p style="font-size:12px; color:#666; margin-bottom:15px;">长按上方小票保存图片，分享到小红书接好运</p>
+            <a href="javascript:void(0)" class="save-btn" onclick="saveImage()">⬇️ 保存我的小票</a>
+            <div style="margin-top:20px;">
+                <a href="javascript:location.reload()" style="color:#888; text-decoration:none; font-size:12px;">再测一次</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- 引入 html2canvas 用于截图 -->
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<script>
+    // 配置数据
+    const tagOptions = [
+        { id: 'money', label: '💰 暴富', items: ['意外横财', '被财神点名', '搞钱光环(Lv.99)', '彩票头奖预定'] },
+        { id: 'love', label: '❤️ 桃花', items: ['高质量Crush', '智者不入爱河', '前任火葬场', '纯爱战神'] },
+        { id: 'work', label: '💼 躺平', items: ['带薪拉屎自由', '拒绝画饼', '准点下班', '拥有靠谱队友'] },
+        { id: 'beauty', label: '✨ 颜值', items: ['发量守恒', '光吃不胖', '素颜封神', '发际线回春'] },
+        { id: 'mood', label: '🧘 心态', items: ['精神状态稳定', '去他的内耗', '虽普但信', '松弛感拉满'] },
+        { id: 'luck', label: '🍀 狗屎运', items: ['水逆退散', '锦鲤附体', '全员恶人退散', '心想事成'] }
+    ];
+
+    // 随机赠品（增加趣味性）
+    const freeGifts = [
+        '快乐 ............. x 无限',
+        '焦虑 ............. x 0 (已售罄)',
+        '头发 ............. (正在生长)',
+        '智慧 ............. (正在加载)',
+        '烂桃花 ........... (已自动拦截)'
+    ];
+
+    let selectedTags = [];
+
+    // 初始化标签
+    const tagsContainer = document.getElementById('tagsContainer');
+    tagOptions.forEach(opt => {
+        const btn = document.createElement('div');
+        btn.className = 'tag-btn';
+        btn.innerText = opt.label;
+        btn.onclick = () => toggleTag(btn, opt.id);
+        tagsContainer.appendChild(btn);
+    });
+
+    function toggleTag(btn, id) {
+        if (selectedTags.includes(id)) {
+            selectedTags = selectedTags.filter(t => t !== id);
+            btn.classList.remove('active');
+        } else {
+            if (selectedTags.length >= 3) {
+                alert('贪心的人！宇宙规定只能选3样哦！');
+                return;
+            }
+            selectedTags.push(id);
+            btn.classList.add('active');
+        }
+    }
+
+    // 生成随机数
+    function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1) + min);
+    }
+
+    function generateReceipt() {
+        const nameInput = document.getElementById('userName').value.trim();
+        const finalName = nameInput ? nameInput.toUpperCase() : "MYSTERIOUS GUEST";
+        
+        if (selectedTags.length === 0) {
+            alert('请至少选择一个愿望向宇宙下单！');
+            return;
+        }
+
+        // UI 切换
+        document.querySelector('.print-btn').style.display = 'none';
+        document.getElementById('loader').style.display = 'block';
+
+        // 模拟打印延迟
+        setTimeout(() => {
+            document.getElementById('selectionScreen').style.display = 'none';
+            document.getElementById('receiptContainer').style.display = 'block';
+            
+            renderReceiptContent(finalName);
+        }, 1500);
+    }
+
+    function renderReceiptContent(name) {
+        document.getElementById('r-user').innerText = `CUST: ${name}`;
+        const itemsContainer = document.getElementById('r-items');
+        itemsContainer.innerHTML = '';
+
+        // 1. 添加用户选择的商品
+        selectedTags.forEach(tagId => {
+            const option = tagOptions.find(o => o.id === tagId);
+            // 随机从该类目取一个具体的文案
+            const specificItem = option.items[randomInt(0, option.items.length - 1)];
+            
+            // 随机生成价格
+            const price = tagId === 'money' ? '$999,999' : 'PRICELESS';
+            
+            const row = `
+                <div class="r-row">
+                    <span class="r-item">${specificItem}</span>
+                    <span class="r-price">${price}</span>
+                </div>
+            `;
+            itemsContainer.innerHTML += row;
+        });
+
+        // 2. 添加随机赠品 (1-2个)
+        const giftCount = randomInt(1, 2);
+        for(let i=0; i<giftCount; i++) {
+            const gift = freeGifts[randomInt(0, freeGifts.length - 1)];
+            // 简单处理字符串分割
+            const parts = gift.split('.....'); 
+            const row = `
+                <div class="r-row" style="opacity:0.7; font-size:0.9em;">
+                    <span class="r-item">${parts[0]}</span>
+                    <span class="r-price">${parts[1] || 'FREE'}</span>
+                </div>
+            `;
+            itemsContainer.innerHTML += row;
+        }
+    }
+
+    // 保存为图片功能
+    function saveImage() {
+        const receipt = document.getElementById('finalReceipt');
+        
+        html2canvas(receipt, {
+            scale: 2, // 提高清晰度
+            backgroundColor: null, // 保持透明背景（虽然这里有父级背景）
+            useCORS: true
+        }).then(canvas => {
+            // 创建下载链接
+            const link = document.createElement('a');
+            link.download = `2026_Universe_Receipt_${new Date().getTime()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }).catch(err => {
+            alert('保存失败，请直接截图哦！');
+            console.error(err);
+        });
+    }
+</script>
+
+</body>
+</html>
